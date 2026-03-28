@@ -14,12 +14,11 @@ namespace _Scripts
 {
     public class LobbyUi : MonoBehaviour // add status to the in game UI (for when clicking on create lobby etc.)
     {
-
         /// <summary>
         /// Made by Jesper Heese
         /// I edited a lot to make it work in my game
         /// </summary>
-        /// 
+        ///
 
         [Header("Parent Objects")]
         [SerializeField]
@@ -67,13 +66,17 @@ namespace _Scripts
         [SerializeField]
         private GameObject newPlayerPrefab;
 
-        [SerializeField] private GameObject uiPlayerList;
+        [SerializeField]
+        private GameObject uiPlayerList;
 
-        [SerializeField] private GameObject team1PlayerList;
+        [SerializeField]
+        private GameObject team1PlayerList;
 
-        [SerializeField] private GameObject team2PlayerList;
+        [SerializeField]
+        private GameObject team2PlayerList;
 
-        [SerializeField] private GameObject lobbyList;
+        [SerializeField]
+        private GameObject lobbyList;
 
         private const int YDownAmount = 100;
         private int _currentYDownAmount;
@@ -277,36 +280,47 @@ namespace _Scripts
             startGame.gameObject.SetActive(isServer);
         }
 
-
         // Made everything below this point
         // Edited OnNewPlayer
-        private Dictionary<string, GameObject> matchPlayerToGameObject = new(); 
+        private Dictionary<string, GameObject> matchPlayerToGameObject = new();
 
         public void OnNewPlayer()
         {
-            var playerList = LobbyManager.Instance.Lobby.Players;
-            foreach (GameObject obj in _playerList)
+            try
             {
-                Destroy(obj);
+                var playerList = LobbyManager.Instance.Lobby.Players;
+                foreach (GameObject obj in _playerList)
+                {
+                    Destroy(obj);
+                }
+
+                _currentYDownAmount = 0;
+                matchPlayerToGameObject.Clear();
+
+                foreach (Unity.Services.Lobbies.Models.Player player in playerList)
+                {
+                    GameObject newPlayer = Instantiate(newPlayerPrefab, uiPlayerList.transform);
+                    newPlayer.GetComponent<RectTransform>().anchoredPosition = new Vector3(
+                        0,
+                        _currentYDownAmount,
+                        0
+                    );
+                    Debug.Log($"GetComponent: {player.Data != null}");
+                    newPlayer.GetComponentInChildren<TextMeshProUGUI>().text = player
+                        .Data["PlayerName"]
+                        .Value;
+                    _currentYDownAmount -= YDownAmount;
+                    _playerList.Add(newPlayer);
+
+                    matchPlayerToGameObject[player.Id] = newPlayer;
+                }
             }
-
-            _currentYDownAmount = 0;
-            matchPlayerToGameObject.Clear();
-
-            foreach (Unity.Services.Lobbies.Models.Player player in playerList)
+            catch (Exception e)
             {
-                GameObject newPlayer = Instantiate(newPlayerPrefab, uiPlayerList.transform);
-                newPlayer.GetComponent<RectTransform>().anchoredPosition = new Vector3(
-                    0,
-                    _currentYDownAmount,
-                    0
+                Debug.LogError(
+                    $"Failed to update player list: {e.Message}   STACK TRACE:  {e.StackTrace}"
                 );
-                newPlayer.transform.GetChild(0).GetChild(0).GetComponent<TextMeshProUGUI>().text =
-                    player.Data["PlayerName"].Value;
-                _currentYDownAmount -= YDownAmount;
-                _playerList.Add(newPlayer);
-
-                matchPlayerToGameObject[player.Id] = newPlayer;
+                throw;
             }
         }
 
@@ -315,9 +329,11 @@ namespace _Scripts
         {
             if (matchPlayerToGameObject.TryGetValue(playerId, out GameObject playerObject))
             {
-                Transform newParent = newTeam == 1 ? team1PlayerList.transform : team2PlayerList.transform;
+                Transform newParent =
+                    newTeam == 1 ? team1PlayerList.transform : team2PlayerList.transform;
                 playerObject.transform.SetParent(newParent);
-                playerObject.GetComponentInChildren<Image>().color = newTeam == 1 ? Color.red : Color.blue; 
+                playerObject.GetComponentInChildren<Image>().color =
+                    newTeam == 1 ? Color.red : Color.blue;
             }
         }
     }

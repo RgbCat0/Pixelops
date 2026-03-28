@@ -11,14 +11,14 @@ public class Stats : NetworkBehaviour
         scoreboard = FindFirstObjectByType<Scoreboard>();
     }
 
-    [Rpc(SendTo.Everyone, RequireOwnership = true)]
+    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Owner)]
     public void AddDeathRpc()
     {
         deaths++;
         scoreboard.UpdateScoreboardRpc();
     }
 
-    [Rpc(SendTo.Everyone, RequireOwnership = true)]
+    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Owner)]
     public void AddKillRpc()
     {
         kills++;

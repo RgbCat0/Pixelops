@@ -1,6 +1,7 @@
 using System;
 using System.Collections;
 using System.Collections.Generic;
+using System.Linq;
 using System.Threading.Tasks;
 using Unity.Collections;
 using Unity.Netcode;
@@ -12,9 +13,8 @@ using Unity.Services.Lobbies.Models;
 using Unity.Services.Relay.Models;
 using UnityEngine;
 using UnityEngine.SceneManagement;
-using static _Scripts.LobbyUtil;
 using static _Scripts.LobbyNetworking;
-using System.Linq;
+using static _Scripts.LobbyUtil;
 
 namespace _Scripts
 {
@@ -47,8 +47,6 @@ namespace _Scripts
         public LobbyUi _lobbyUi;
 
         public bool teamSelected = false;
-
-
 
         [Rpc(SendTo.Everyone)]
         public void UpdatePlayerTeamRpc(string playerId, int teamId)
@@ -217,17 +215,18 @@ namespace _Scripts
 
                 Status("Starting Unity Lobby service...");
                 Lobby = await StartHostLobby(isPrivate, lobbyName, tuple.Item2);
-
                 var callbacks = new LobbyEventCallbacks();
                 callbacks.PlayerLeft += OnPlayerLeft;
                 callbacks.PlayerJoined += ctx => StartCoroutine(CallbacksOnPlayerJoined(ctx));
                 callbacks.KickedFromLobby += OnKickedFromLobby;
+                callbacks.LobbyChanged += CallbacksOnLobbyChanged;
+
                 await LobbyService.Instance.SubscribeToLobbyEventsAsync(Lobby.Id, callbacks);
 
                 Status("Updating player Data...");
                 await UpdatePlayerNameInLobby();
 
-                //Log($"Successfully Created lobby {Lobby.Name}");
+                // Log($"Successfully Created lobby {Lobby.Name}");
                 StartHeartbeat();
                 After();
                 if (quickTest)
@@ -248,6 +247,14 @@ namespace _Scripts
                         break;
                 }
             }
+        }
+
+        private void CallbacksOnLobbyChanged(ILobbyChanges obj)
+        {
+            if (Lobby == null)
+                return;
+            Debug.Log("Lobby changed, updating local lobby data.");
+            obj.ApplyToLobby(Lobby);
         }
 
         private IEnumerator CallbacksOnPlayerJoined(List<LobbyPlayerJoined> obj)
@@ -275,6 +282,7 @@ namespace _Scripts
                 callbacks.PlayerLeft += OnPlayerLeft;
                 callbacks.PlayerJoined += ctx => StartCoroutine(CallbacksOnPlayerJoined(ctx));
                 callbacks.KickedFromLobby += OnKickedFromLobby;
+                callbacks.LobbyChanged += CallbacksOnLobbyChanged;
                 await LobbyService.Instance.SubscribeToLobbyEventsAsync(Lobby.Id, callbacks);
 
                 Status("Updating Player Data...");
@@ -489,4 +497,3 @@ namespace _Scripts
         #endregion
     }
 }
-

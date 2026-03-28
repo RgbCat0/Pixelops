@@ -10,12 +10,10 @@ using UnityEngine;
 
 namespace _Scripts
 {
-
-
     /// <summary>
     /// Made by Jesper Heese
     /// </summary>
-    
+
     public static class LobbyUtil // helper class for lobby
     {
         public static LobbyUi LobbyUi;
@@ -28,18 +26,15 @@ namespace _Scripts
             newName = newName.Remove(newName.IndexOf('#'));
             // first letter to uppercase
             newName = newName[0].ToString().ToUpper() + newName[1..];
-            //Debug.Log(NetworkManager.Singleton.IsConnectedClient);
-            var newData = new UpdatePlayerOptions
+            var redColourPlayerData = new PlayerDataObject(
+                PlayerDataObject.VisibilityOptions.Public,
+                newName
+            );
+            var data = new Dictionary<string, PlayerDataObject>
             {
-                Data = new Dictionary<string, PlayerDataObject>
-                {
-                    {
-                        "PlayerName",
-                        new PlayerDataObject(PlayerDataObject.VisibilityOptions.Public, newName)
-                    }
-                }
+                ["PlayerName"] = redColourPlayerData,
             };
-
+            var newData = new UpdatePlayerOptions() { Data = data };
             await LobbyService.Instance.UpdatePlayerAsync(
                 LobbyManager.Instance.Lobby.Id,
                 id,
@@ -61,8 +56,8 @@ namespace _Scripts
                             PlayerDataObject.VisibilityOptions.Public,
                             NetworkManager.Singleton.LocalClientId.ToString()
                         )
-                    }
-                }
+                    },
+                },
             };
 
             await LobbyService.Instance.UpdatePlayerAsync(
@@ -103,7 +98,7 @@ namespace _Scripts
                     Debug.LogWarning(text);
                     break;
                 case LogType.Error:
-                    Debug.LogError(text + exception?.Message);
+                    Debug.LogException(exception);
                     break;
                 default:
                     throw new ArgumentOutOfRangeException(nameof(logType), logType, null);

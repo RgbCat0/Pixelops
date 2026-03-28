@@ -2,7 +2,6 @@ using System.Collections;
 using TMPro;
 using Unity.Netcode;
 using UnityEngine;
-using UnityEngine.UIElements;
 
 public class PlayerHealth : NetworkBehaviour
 {
@@ -27,7 +26,7 @@ public class PlayerHealth : NetworkBehaviour
         playerStats = GetComponent<Stats>();
     }
 
-    [Rpc(SendTo.Everyone, RequireOwnership = false)]
+    [Rpc(SendTo.Everyone, InvokePermission = RpcInvokePermission.Owner)]
     public void TakeDamageRpc(int amount)
     {
 
